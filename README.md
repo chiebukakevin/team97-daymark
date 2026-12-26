@@ -1,4 +1,3 @@
-\
 # Team 97 — Daymark To-Do App
 
 A multi-user to-do list web app built for the ATF Team Warmup exercise.
