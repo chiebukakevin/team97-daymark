@@ -10,16 +10,13 @@ const rateLimit = require("express-rate-limit");
 const path = require("path");
 
 const app = express();
-const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === "production";
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is required. Add your PostgreSQL connection string.");
-  process.exit(1);
 }
 if (!process.env.SESSION_SECRET && isProduction) {
   console.error("SESSION_SECRET is required in production.");
-  process.exit(1);
 }
 
 const pool = new Pool({
@@ -345,12 +342,36 @@ async function seedDemoAccount() {
   console.log("Demo account seeded:", email);
 }
 
-async function start() {
-  await initializeDatabase();
-  await seedDemoAccount();
+// Vercel runs this Express application as a serverless function.
+// Initialize PostgreSQL once per warm function instance before handling requests.
+let databaseReady;
+function ensureDatabaseReady() {
+  if (!databaseReady) {
+    databaseReady = initializeDatabase()
+      .then(seedDemoAccount)
+      .catch((err) => {
+        databaseReady = null; // allow a later invocation to retry after a transient failure
+        throw err;
+      });
+  }
+  return databaseReady;
+}
+
+app.use(async (req, res, next) => {
+  try {
+    await ensureDatabaseReady();
+    next();
+  } catch (err) {
+    console.error("Database initialization failed:", err);
+    res.status(503).send("Daymark is temporarily unavailable. Please try again shortly.");
+  }
+});
+
+// Vercel detects the Express app from this CommonJS export.
+// For local development, run `npm start` to start a local HTTP server.
+if (require.main === module) {
+  const PORT = Number(process.env.PORT || 3000);
   app.listen(PORT, () => console.log(`Team 97 Daymark listening on ${PORT}`));
 }
-start().catch((err) => {
-  console.error("Startup failed:", err);
-  process.exit(1);
-});
+
+module.exports = app;
