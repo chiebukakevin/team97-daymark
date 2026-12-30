@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= title || 'Daymark' %></title><link rel="stylesheet" href="/styles.css"></head><body><header><a class="brand" href="<%= typeof user !== 'undefined' && user ? '/lists' : '/login' %>"><b>d</b> daymark</a><% if(typeof user !== 'undefined' && user){ %><form method="post" action="/logout">
-  <button class="link" type="submit">Log out ↗</button>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= title || 'Daymark' %></title><link rel="stylesheet" href="/styles.css"></head><body><header><a class="brand" href="<%= typeof user !== 'undefined' && user ? '/lists' : '/login' %>"><b>d</b> daymark</a><% if (currentUser) { %>
+<form method="post" action="/logout">
+<button type="submit" class="link">Log out ↗</button>
 </form>
 <% } %></header><main><% if(notice){ %><p class="notice"><%= notice %></p><% } %>
